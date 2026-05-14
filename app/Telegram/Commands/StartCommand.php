@@ -4,6 +4,7 @@ namespace App\Telegram\Commands;
 
 use Telegram\Bot\Commands\Command;
 use Telegram\Bot\Keyboard\Keyboard;
+use App\Models\TelegramUser;
 
 class StartCommand extends Command
 {
@@ -12,8 +13,18 @@ class StartCommand extends Command
 
     public function handle(): void
     {
+        $chat = $this->getUpdate()->getMessage()->getChat();
+
+        TelegramUser::updateOrCreate(
+            ['chat_id' => $chat->getId()],
+            [
+                'name'     => $chat->getFirstName(),
+                'username' => $chat->getUsername(),
+            ]
+        );
+
         $startButton = Keyboard::button(['text' => '/start']);
-        $timeButton = Keyboard::button(['text' => '/time']);
+        $timeButton  = Keyboard::button(['text' => '/time']);
 
         $keyboard = Keyboard::make([
             'resize_keyboard' => true,
