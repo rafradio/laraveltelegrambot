@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Telegram\Bot\Laravel\Facades\Telegram;
+use App\Telegram\Handlers\MessageHandler;
 use Illuminate\Support\Facades\Log;
 
 class TelegramBotController extends Controller
@@ -16,10 +17,19 @@ class TelegramBotController extends Controller
         ]);
 
         try {
-            Telegram::commandsHandler(true);
+            $update = Telegram::getWebhookUpdate();
+            $text = $update->getMessage()->getText() ?? '';
+
+            if (str_starts_with($text, '/')) {
+                Telegram::commandsHandler(true);
+                return response('OK', 200);
+            }
+
+            (new MessageHandler())->handle($update);
             return response('OK', 200);
+
         } catch (\Throwable $e) {
-            Log::error('Telegram webhook error', [
+            Log::error('Webhook error', [
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
